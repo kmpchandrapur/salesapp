@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KMP RMC APP</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{
+  --bg:#f4f6f8; --card:#ffffff; --text:#1a2330; --muted:#64748b;
+  --accent:#d97706; --accent2:#1e3a5f; --border:#e2e8f0; --danger:#dc2626;
+  box-sizing:border-box; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){ --bg:#12161c; --card:#1b212b; --text:#e8edf3; --muted:#94a3b8; --border:#2a323f; }
+}
+:root[data-theme="dark"]{ --bg:#12161c; --card:#1b212b; --text:#e8edf3; --muted:#94a3b8; --border:#2a323f; }
+*{box-sizing:border-box;}
+body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;}
+header{background:var(--accent2);color:#fff;padding:14px 16px;position:sticky;top:0;padding-top:calc(14px + env(safe-area-inset-top,0px));z-index:5;}
+header h1{margin:0;font-size:18px;}
+header p{margin:2px 0 0;font-size:12px;opacity:.85;}
+.wrap{padding:12px;max-width:900px;margin:0 auto;}
+.card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px;margin-bottom:14px;}
+.card h2{font-size:14px;margin:0 0 10px;color:var(--accent2);}
+label{display:block;font-size:12px;color:var(--muted);margin:8px 0 3px;}
+input,select{width:100%;padding:9px;border:1px solid var(--border);border-radius:7px;background:var(--bg);color:var(--text);font-size:14px;}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:0 10px;}
+.grid .full{grid-column:1/-1;}
+.btnrow{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;}
+button{border:none;border-radius:7px;padding:10px 14px;font-size:14px;font-weight:600;cursor:pointer;}
+.btn-primary{background:var(--accent);color:#fff;flex:1;}
+.btn-secondary{background:var(--accent2);color:#fff;}
+.btn-outline{background:transparent;border:1px solid var(--border);color:var(--text);}
+.upload-wrap{position:relative;display:inline-block;}
+.upload-btn{display:inline-flex;align-items:center;justify-content:center;
+  padding:10px 14px;border-radius:7px;font-size:14px;font-weight:600;
+  background:#f87171;color:#fff;pointer-events:none;}
+.upload-wrap.busy .upload-btn{opacity:.6;}
+.upload-wrap input[type=file]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;}
+.upload-wrap.busy input[type=file]{pointer-events:none;}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:50;padding:20px;}
+.modal-box{background:var(--card);border-radius:10px;padding:18px;max-width:320px;width:100%;box-shadow:0 10px 30px rgba(0,0,0,.35);}
+.modal-box p{margin:0 0 16px;font-size:14px;color:var(--text);}
+.modal-btns{display:flex;gap:8px;justify-content:flex-end;}
+.modal-btns button{padding:9px 16px;font-size:14px;}
+.datewrap{position:relative;display:flex;gap:6px;align-items:stretch;}
+.datewrap input[type=text]{flex:1;min-width:0;}
+.datewrap input[type=date]{position:absolute;opacity:0;width:1px;height:1px;left:0;top:0;}
+.cal-btn{flex:0 0 auto;width:40px;border:1px solid var(--border);border-radius:7px;background:var(--bg);font-size:16px;cursor:pointer;color:var(--text);}
+.calnav{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;}
+.calnav button{background:var(--bg);border:1px solid var(--border);border-radius:6px;width:34px;height:34px;font-size:17px;color:var(--text);cursor:pointer;}
+.caldow{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font-size:11px;color:var(--muted);margin-bottom:4px;}
+.calgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;}
+.calday{text-align:center;padding:9px 0;border-radius:6px;cursor:pointer;font-size:13px;color:var(--text);}
+.calday:active{background:var(--bg);}
+.calday.sel{background:var(--accent);color:#fff;font-weight:700;}
+.summary{display:flex;gap:10px;flex-wrap:wrap;}
+.stat{background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:8px 12px;flex:1;min-width:100px;text-align:center;}
+.stat b{display:block;font-size:17px;color:var(--accent);}
+.stat span{font-size:11px;color:var(--muted);}
+.tablewrap{overflow-x:auto;-webkit-overflow-scrolling:touch;}
+table{border-collapse:collapse;width:100%;font-size:12px;min-width:1000px;}
+th,td{border:1px solid var(--border);padding:6px 7px;text-align:left;white-space:nowrap;}
+th{background:var(--accent2);color:#fff;position:sticky;top:0;}
+tr:nth-child(even) td{background:rgba(128,128,128,.06);}
+.del{color:var(--danger);cursor:pointer;font-weight:700;}
+.stick{position:sticky;left:0;z-index:2;background:var(--card);}
+th.stick{background:var(--accent2);z-index:3;}
+.ebtn{padding:5px 10px;font-size:12px;background:var(--accent2);color:#fff;border-radius:5px;}
+.dbtn{background:var(--danger);}
+.empty{color:var(--muted);font-size:13px;padding:10px 0;text-align:center;}
+</style>
+</head>
+<body>
+<header>
+  <h1>🏗️ KMP RMC APP</h1>
+  <p id="syncStatus">Daily Despatch Report · checking sync…</p>
+</header>
+<div class="wrap">
+
+  <div class="card">
+    <h2>Add Despatch Entry</h2>
+    <div class="grid">
+      <div class="full"><label>Client Name</label>
+        <input id="f_client" list="clientOptions" placeholder="Type or select a client...">
+        <datalist id="clientOptions"></datalist>
+      </div>
+      <div><label>Date</label>
+        <div class="datewrap">
+          <input id="f_date_disp" type="text" inputmode="numeric" maxlength="8" placeholder="dd-mm-yy"
+            oninput="autoDashDate(event)" onchange="onDateTextChange('f_date')">
+          <button type="button" class="cal-btn" onclick="openPicker('f_date')">📅</button>
+          <input id="f_date" type="date" tabindex="-1">
+        </div>
+      </div>
+      <div><label>Site</label><input id="f_site"></div>
+      <div><label>Grade</label><input id="f_grade" placeholder="e.g. M25"></div>
+      <div><label>Quantity (m³)</label><input id="f_qty" type="number" step="0.01" oninput="updateAmount()"></div>
+      <div><label>Rate (₹)</label><input id="f_rate" type="number" step="0.01" oninput="updateAmount()"></div>
+      <div><label>Amount (₹)</label><input id="f_amount" type="number" step="0.01" readonly></div>
+      <div><label>Docket No.</label><input id="f_docket"></div>
+      <div><label>Despatch Slip No.</label><input id="f_slip"></div>
+      <div><label>Truck No.</label><input id="f_truck"></div>
+      <div><label>Driver Name</label><input id="f_driver"></div>
+      <div><label>Time In</label><input id="f_in" type="time"></div>
+      <div><label>Time Out</label><input id="f_out" type="time"></div>
+    </div>
+    <div class="btnrow">
+      <button class="btn-primary" id="saveBtn" onclick="addEntry()">+ Add Entry</button>
+      <button class="btn-outline" id="cancelBtn" onclick="cancelEdit()" style="display:none;">Cancel</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>🔍 Filter Report</h2>
+    <div class="grid">
+      <div><label>From Date</label>
+        <div class="datewrap">
+          <input id="flt_from_disp" type="text" inputmode="numeric" maxlength="8" placeholder="dd-mm-yy"
+            oninput="autoDashDate(event)" onchange="onDateTextChange('flt_from')">
+          <button type="button" class="cal-btn" onclick="openPicker('flt_from')">📅</button>
+          <input id="flt_from" type="date" tabindex="-1">
+        </div>
+      </div>
+      <div><label>To Date</label>
+        <div class="datewrap">
+          <input id="flt_to_disp" type="text" inputmode="numeric" maxlength="8" placeholder="dd-mm-yy"
+            oninput="autoDashDate(event)" onchange="onDateTextChange('flt_to')">
+          <button type="button" class="cal-btn" onclick="openPicker('flt_to')">📅</button>
+          <input id="flt_to" type="date" tabindex="-1">
+        </div>
+      </div>
+      <div><label>Client Name</label><input id="flt_client" placeholder="Search client..."></div>
+      <div><label>Site</label><input id="flt_site" placeholder="Search site..."></div>
+      <div><label>Driver Name</label><input id="flt_driver" placeholder="Search driver..."></div>
+      <div><label>Truck No.</label><input id="flt_truck" placeholder="Search truck..."></div>
+    </div>
+    <div class="btnrow">
+      <button class="btn-primary" onclick="render()">🔍 Search</button>
+      <button class="btn-outline" onclick="clearFilters()">Clear</button>
+    </div>
+    <div class="summary" style="margin-top:12px;">
+      <div class="stat"><b id="totalQty">0</b><span>Total Qty (m³)</span></div>
+      <div class="stat"><b id="totalAmount">0</b><span>Total Amount (₹)</span></div>
+      <div class="stat"><b id="totalTrips">0</b><span>Total Trips</span></div>
+    </div>
+    <div class="btnrow">
+      <button class="btn-secondary" onclick="exportExcel()">⬇ Export Excel</button>
+      <span class="upload-wrap" id="uploadWrap">
+        <span class="upload-btn" id="uploadBtn">⬆ Upload Excel</span>
+        <input type="file" id="xlsxInput" accept=".xlsx,.xls" onchange="handleUploadFile(event)">
+      </span>
+      <button class="btn-outline" onclick="shareReport()">📤 Share</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Despatch Records <span id="rangeLabel" style="color:var(--muted);font-weight:400;"></span></h2>
+    <div class="tablewrap">
+      <table id="tbl">
+        <thead><tr>
+          <th class="stick">Action</th><th>Sr.No.</th><th>Date</th><th>Client Name</th><th>Site</th><th>Grade</th><th>Quantity</th><th>Rate</th><th>Amount</th>
+          <th>Docket No.</th><th>Despatch Slip No.</th><th>Truck No.</th><th>Driver Name</th>
+          <th>Time In</th><th>Time Out</th><th>Total Elapsed</th>
+        </tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+    <div id="emptyMsg" class="empty" style="display:none;">No entries match this filter.</div>
+  </div>
+
+</div>
+<script>
+const STORE_KEY='kmp_rmc_records_v1';
+let records = [];
+let dbRef = null, dbCol = null, usingDb = false;
+function showAlert(msg){
+  return new Promise(resolve=>{
+    const ov=document.createElement('div'); ov.className='modal-overlay';
+    ov.innerHTML=`<div class="modal-box"><p>${msg}</p><div class="modal-btns"><button class="btn-primary" id="alertOk">OK</button></div></div>`;
+    document.body.appendChild(ov);
+    document.getElementById('alertOk').onclick=()=>{ov.remove();resolve();};
+  });
+}
+function showConfirm(msg, okLabel){
+  return new Promise(resolve=>{
+    const ov=document.createElement('div'); ov.className='modal-overlay';
+    ov.innerHTML=`<div class="modal-box"><p>${msg}</p><div class="modal-btns">
+      <button class="btn-outline" id="cfNo">Cancel</button>
+      <button class="btn-primary" id="cfYes">${okLabel||'OK'}</button>
+    </div></div>`;
+    document.body.appendChild(ov);
+    document.getElementById('cfNo').onclick=()=>{ov.remove();resolve(false);};
+    document.getElementById('cfYes').onclick=()=>{ov.remove();resolve(true);};
+  });
+}
+function todayStr(){ const d=new Date(); return d.toISOString().slice(0,10); }
+function formatDMY(iso){
+  if(!iso) return '';
+  const m = iso.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if(!m) return iso;
+  return `${m[3]}-${m[2]}-${m[1].slice(2)}`;
+}
+function syncDateDisplay(id){
+  const disp = document.getElementById(id+'_disp');
+  if(disp) disp.value = formatDMY(document.getElementById(id).value);
+}
+function syncAllDateDisplays(){ ['f_date','flt_from','flt_to'].forEach(syncDateDisplay); }
+let calTargetId=null, calYear=0, calMonth=0;
+function openPicker(id){
+  calTargetId = id;
+  const val = document.getElementById(id).value || todayStr();
+  const [y,m] = val.split('-').map(Number);
+  calYear = y; calMonth = m-1;
+  renderCalendar();
+}
+function renderCalendar(){
+  const old = document.getElementById('calModal'); if(old) old.remove();
+  const selISO = document.getElementById(calTargetId).value;
+  const first = new Date(calYear, calMonth, 1);
+  const startDow = first.getDay();
+  const daysInMonth = new Date(calYear, calMonth+1, 0).getDate();
+  const monthName = first.toLocaleString('en-US',{month:'long'});
+  let cells='';
+  for(let i=0;i<startDow;i++) cells += '<div></div>';
+  for(let d=1; d<=daysInMonth; d++){
+    const iso = `${calYear}-${String(calMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    cells += `<div class="calday${iso===selISO?' sel':''}" onclick="pickCalDay('${iso}')">${d}</div>`;
+  }
+  const ov = document.createElement('div'); ov.className='modal-overlay'; ov.id='calModal';
+  ov.innerHTML = `<div class="modal-box" style="max-width:300px;">
+    <div class="calnav"><button type="button" onclick="shiftCalMonth(-1)">‹</button><b>${monthName} ${calYear}</b><button type="button" onclick="shiftCalMonth(1)">›</button></div>
+    <div class="caldow"><span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span></div>
+    <div class="calgrid">${cells}</div>
+    <div class="modal-btns" style="margin-top:12px;">
+      <button type="button" class="btn-outline" onclick="pickCalDay('${todayStr()}')">Today</button>
+      <button type="button" class="btn-outline" onclick="document.getElementById('calModal').remove()">Close</button>
+    </div>
+  </div>`;
+  document.body.appendChild(ov);
+}
+function shiftCalMonth(delta){
+  calMonth += delta;
+  if(calMonth<0){ calMonth=11; calYear--; } else if(calMonth>11){ calMonth=0; calYear++; }
+  renderCalendar();
+}
+function pickCalDay(iso){
+  const el = document.getElementById(calTargetId);
+  el.value = iso;
+  el.dispatchEvent(new Event('change'));
+  const m = document.getElementById('calModal'); if(m) m.remove();
+}
+function autoDashDate(e){
+  let v = e.target.value.replace(/[^\d]/g,'').slice(0,6);
+  if(v.length>=5) v = v.slice(0,2)+'-'+v.slice(2,4)+'-'+v.slice(4);
+  else if(v.length>=3) v = v.slice(0,2)+'-'+v.slice(2);
+  e.target.value = v;
+}
+function parseDMY(str){
+  const m = (str||'').trim().match(/^(\d{2})-(\d{2})-(\d{2}|\d{4})$/);
+  if(!m) return null;
+  const dd=+m[1], mm=+m[2];
+  if(dd<1||dd>31||mm<1||mm>12) return null;
+  const yy = m[3].length===2 ? '20'+m[3] : m[3];
+  return `${yy}-${m[2]}-${m[1]}`;
+}
+function onDateTextChange(id){
+  const disp = document.getElementById(id+'_disp');
+  const parsed = parseDMY(disp.value);
+  const dateEl = document.getElementById(id);
+  if(parsed){
+    dateEl.value = parsed;
+    dateEl.dispatchEvent(new Event('change'));
+  } else {
+    showAlert('Please enter a valid date as dd-mm-yy, e.g. 11-10-26.');
+    syncDateDisplay(id);
+  }
+}
+function genId(){ return 'e'+Date.now()+Math.random().toString(36).slice(2,7); }
+
+function loadLocal(){
+  let parsedOk = true;
+  try{ records = JSON.parse(localStorage.getItem(STORE_KEY)||'[]'); }catch(e){ records=[]; parsedOk=false; }
+  if(!Array.isArray(records)) records = [];
+  let changed = false;
+  records.forEach(r=>{
+    if(!r._id){ r._id = genId(); changed = true; }
+    if(!r.date){ r.date = todayStr(); changed = true; }
+    if(r.rate === undefined || r.rate === null || r.rate === ''){ r.rate = 0; changed = true; }
+    if(r.amount === undefined || r.amount === null || r.amount === ''){ r.amount = (Number(r.qty)||0)*(Number(r.rate)||0); changed = true; }
+    ['client','site','grade','docket','slip','truck','driver','timeIn','timeOut','elapsed'].forEach(k=>{
+      if(r[k] === undefined || r[k] === null){ r[k] = ''; changed = true; }
+    });
+  });
+  if(changed && parsedOk && records.length) saveLocal();
+  document.getElementById('syncStatus').textContent = 'Daily Despatch Report · saved on this device only';
+  render();
+}
+function saveLocal(){ try{ localStorage.setItem(STORE_KEY, JSON.stringify(records)); }catch(e){} }
+
+async function initData(){
+  if(typeof claude === 'undefined'){ loadLocal(); return; }
+  try{ dbRef = await claude.use('db'); }catch(e){ dbRef=null; }
+  if(!dbRef){ loadLocal(); return; }
+  usingDb = true;
+  dbCol = dbRef.collection('dispatch');
+  dbCol.onSnapshot(snap=>{
+    records = snap.docs.map(d=>({...d.data(), _id:d.id}));
+    records.forEach(r=>{ if(!r.date) r.date = todayStr(); });
+    document.getElementById('syncStatus').textContent = 'Daily Despatch Report · 🔄 synced across devices';
+    render();
+  }, err=>{
+    console.error(err);
+    document.getElementById('syncStatus').textContent = 'Daily Despatch Report · sync error, switching to local';
+    loadLocal();
+  });
+}
+initData();
+document.getElementById('f_date').value = todayStr();
+document.getElementById('flt_from').value = todayStr();
+document.getElementById('flt_to').value = todayStr();
+syncAllDateDisplays();
+['flt_from','flt_to','flt_client','flt_site','flt_driver','flt_truck'].forEach(id=>
+  document.getElementById(id).addEventListener('change', render));
+document.getElementById('f_date').addEventListener('change', ()=>syncDateDisplay('f_date'));
+
+function clearFilters(){
+  document.getElementById('flt_from').value = todayStr();
+  document.getElementById('flt_to').value = todayStr();
+  document.getElementById('flt_client').value = '';
+  document.getElementById('flt_site').value = '';
+  document.getElementById('flt_driver').value = '';
+  document.getElementById('flt_truck').value = '';
+  render();
+}
+
+function elapsed(tin,tout){
+  if(!tin||!tout) return '';
+  const [h1,m1]=tin.split(':').map(Number), [h2,m2]=tout.split(':').map(Number);
+  let mins=(h2*60+m2)-(h1*60+m1);
+  if(mins<0) mins+=24*60;
+  return String(Math.floor(mins/60)).padStart(2,'0')+':'+String(mins%60).padStart(2,'0');
+}
+
+let editingId = null;
+const FIELD_IDS = ['f_client','f_site','f_grade','f_qty','f_rate','f_amount','f_docket','f_slip','f_truck','f_driver','f_in','f_out'];
+
+function updateAmount(){
+  const q = parseFloat(document.getElementById('f_qty').value)||0;
+  const rt = parseFloat(document.getElementById('f_rate').value)||0;
+  document.getElementById('f_amount').value = (q*rt) ? (q*rt).toFixed(2) : '';
+}
+
+function addEntry(){
+  const qty = parseFloat(document.getElementById('f_qty').value)||0;
+  const rate = parseFloat(document.getElementById('f_rate').value)||0;
+  const amount = parseFloat(document.getElementById('f_amount').value)||(qty*rate);
+  const tin = document.getElementById('f_in').value;
+  const tout = document.getElementById('f_out').value;
+  const rec = {
+    date: document.getElementById('f_date').value || todayStr(),
+    client: document.getElementById('f_client').value.trim(),
+    site: document.getElementById('f_site').value.trim(),
+    grade: document.getElementById('f_grade').value.trim(),
+    qty: qty,
+    rate: rate,
+    amount: amount,
+    docket: document.getElementById('f_docket').value.trim(),
+    slip: document.getElementById('f_slip').value.trim(),
+    truck: document.getElementById('f_truck').value.trim(),
+    driver: document.getElementById('f_driver').value.trim(),
+    timeIn: tin, timeOut: tout,
+    elapsed: elapsed(tin,tout)
+  };
+  if(!rec.client && !rec.truck){ showAlert('Please enter at least Client Name and Truck No.'); return; }
+  const wasEditing = editingId;
+  if(usingDb){
+    const p = wasEditing ? dbCol.doc(wasEditing).set(rec) : dbCol.add(rec);
+    p.catch(e=>showAlert('Could not save: '+(e.message||e.code||e)));
+  } else {
+    if(wasEditing){
+      const idx = records.findIndex(r=>r._id===wasEditing);
+      if(idx>-1) records[idx] = {...rec, _id:wasEditing};
+    } else {
+      records.push({...rec, _id:genId()});
+    }
+    saveLocal();
+  }
+  if(wasEditing) cancelEdit(); else {
+    FIELD_IDS.forEach(id=>document.getElementById(id).value='');
+    document.getElementById('f_date').value = todayStr();
+  }
+  if(!usingDb) render();
+}
+
+function editEntry(id){
+  const r = records.find(x=>x._id===id);
+  if(!r) return;
+  editingId = id;
+  document.getElementById('f_date').value = r.date;
+  document.getElementById('f_client').value = r.client;
+  document.getElementById('f_site').value = r.site;
+  document.getElementById('f_grade').value = r.grade;
+  document.getElementById('f_qty').value = r.qty;
+  document.getElementById('f_rate').value = r.rate;
+  document.getElementById('f_amount').value = r.amount;
+  document.getElementById('f_docket').value = r.docket;
+  document.getElementById('f_slip').value = r.slip;
+  document.getElementById('f_truck').value = r.truck;
+  document.getElementById('f_driver').value = r.driver;
+  document.getElementById('f_in').value = r.timeIn;
+  document.getElementById('f_out').value = r.timeOut;
+  document.getElementById('saveBtn').textContent = '✓ Update Entry';
+  document.getElementById('cancelBtn').style.display = 'inline-block';
+  render();
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+function cancelEdit(){
+  editingId = null;
+  FIELD_IDS.forEach(id=>document.getElementById(id).value='');
+  document.getElementById('f_date').value = todayStr();
+  document.getElementById('saveBtn').textContent = '+ Add Entry';
+  document.getElementById('cancelBtn').style.display = 'none';
+  render();
+}
+
+async function deleteEntry(id){
+  const ok = await showConfirm('Delete this entry?', 'Delete');
+  if(!ok) return;
+  if(editingId === id) cancelEdit();
+  if(usingDb){
+    dbCol.doc(id).delete().catch(e=>showAlert('Could not delete: '+(e.message||e.code||e)));
+  } else {
+    records = records.filter(r=>r._id!==id);
+    saveLocal(); render();
+  }
+}
+
+function currentDayRecords(){
+  const from = document.getElementById('flt_from').value;
+  const to = document.getElementById('flt_to').value;
+  const client = document.getElementById('flt_client').value.trim().toLowerCase();
+  const site = document.getElementById('flt_site').value.trim().toLowerCase();
+  const driver = document.getElementById('flt_driver').value.trim().toLowerCase();
+  const truck = document.getElementById('flt_truck').value.trim().toLowerCase();
+  return records.filter(r=>
+    (!from || r.date >= from) &&
+    (!to || r.date <= to) &&
+    (!client || r.client.toLowerCase().includes(client)) &&
+    (!site || r.site.toLowerCase().includes(site)) &&
+    (!driver || r.driver.toLowerCase().includes(driver)) &&
+    (!truck || r.truck.toLowerCase().includes(truck))
+  ).sort((a,b)=>
+    (a.date||'').localeCompare(b.date||'') ||
+    (a.timeIn||'').localeCompare(b.timeIn||'')
+  );
+}
+
+function rangeLabel(){
+  const from = document.getElementById('flt_from').value;
+  const to = document.getElementById('flt_to').value;
+  if(from && to && from===to) return `(${formatDMY(from)})`;
+  if(from || to) return `(${from?formatDMY(from):'…'} to ${to?formatDMY(to):'…'})`;
+  return '(all dates)';
+}
+
+function updateClientList(){
+  const names = Array.from(new Set(records.map(r=>r.client).filter(Boolean))).sort();
+  document.getElementById('clientOptions').innerHTML =
+    names.map(c=>`<option value="${c.replace(/"/g,'&quot;')}"></option>`).join('');
+}
+
+function render(){
+  syncAllDateDisplays();
+  updateClientList();
+  const list = currentDayRecords();
+  document.getElementById('rangeLabel').textContent = rangeLabel();
+  const tbody = document.getElementById('tbody');
+  tbody.innerHTML='';
+  let totQty=0, totAmount=0;
+  list.forEach((r,i)=>{
+    totQty += Number(r.qty)||0;
+    totAmount += Number(r.amount)||0;
+    const tr = document.createElement('tr');
+    if(r._id === editingId) tr.style.outline = '2px solid var(--accent)';
+    tr.innerHTML = `<td class="stick"><button class="ebtn" onclick="editEntry('${r._id}')">Edit</button> <button class="ebtn dbtn" onclick="deleteEntry('${r._id}')">Del</button></td>
+      <td>${i+1}</td><td>${formatDMY(r.date)}</td><td>${r.client}</td><td>${r.site}</td><td>${r.grade}</td><td>${r.qty}</td><td>${r.rate}</td><td>${r.amount}</td>
+      <td>${r.docket}</td><td>${r.slip}</td><td>${r.truck}</td><td>${r.driver}</td>
+      <td>${r.timeIn}</td><td>${r.timeOut}</td><td>${r.elapsed}</td>`;
+    tbody.appendChild(tr);
+  });
+  document.getElementById('emptyMsg').style.display = list.length? 'none':'block';
+  document.getElementById('totalQty').textContent = totQty.toFixed(2);
+  document.getElementById('totalAmount').textContent = totAmount.toFixed(2);
+  document.getElementById('totalTrips').textContent = list.length;
+}
+
+const HEADERS = ['Date','Sr.No.','Client Name','Site','Grade','Quantity','Rate','Amount','Docket No.','Despatch Slip No.','Truck No.','Driver Name','Time In','Time Out','Total Elapsed Time'];
+
+function buildSheetData(){
+  const list = currentDayRecords();
+  const rows = [HEADERS];
+  list.forEach((r,i)=>rows.push([formatDMY(r.date),i+1,r.client,r.site,r.grade,r.qty,r.rate,r.amount,r.docket,r.slip,r.truck,r.driver,r.timeIn,r.timeOut,r.elapsed]));
+  rows.push([]);
+  const totQty = list.reduce((s,r)=>s+(Number(r.qty)||0),0).toFixed(2);
+  const totAmt = list.reduce((s,r)=>s+(Number(r.amount)||0),0).toFixed(2);
+  rows.push(['','','','','TOTAL:',totQty,'',totAmt]);
+  return rows;
+}
+
+async function exportExcel(){
+  const list = currentDayRecords();
+  if(!list.length){ showAlert('No entries match this filter.'); return; }
+  const from = document.getElementById('flt_from').value || 'all';
+  const to = document.getElementById('flt_to').value || 'all';
+  const date = from===to ? from : `${from}_to_${to}`;
+  const ws = XLSX.utils.aoa_to_sheet(buildSheetData());
+  ws['!cols'] = [{wch:11},{wch:6},{wch:18},{wch:16},{wch:8},{wch:10},{wch:9},{wch:11},{wch:12},{wch:14},{wch:10},{wch:16},{wch:9},{wch:9},{wch:10}];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Despatch Report');
+  const filename = `KMP_RMC_Despatch_${date}.xlsx`;
+  const wbout = XLSX.write(wb, {bookType:'xlsx', type:'array'});
+  const blob = new Blob([wbout], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+  let handled = false;
+  if(typeof claude !== 'undefined'){
+    try{
+      const downloads = await claude.use('downloads');
+      if(downloads){
+        const buf = await blob.arrayBuffer();
+        await downloads.save({filename, data: buf});
+        handled = true;
+      }
+    }catch(e){}
+  }
+  if(!handled){
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href=url; a.download=filename; a.rel='noopener';
+    document.body.appendChild(a); a.click();
+    setTimeout(()=>{ document.body.removeChild(a); URL.revokeObjectURL(url); }, 1000);
+  }
+}
+
+function normalizeDate(v){
+  if(v instanceof Date) return v.toISOString().slice(0,10);
+  if(typeof v === 'string'){
+    const s = v.trim();
+    if(/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0,10);
+    const m = s.match(/^(\d{2})-(\d{2})-(\d{2}|\d{4})$/);
+    if(m){ const yy = m[3].length===2 ? '20'+m[3] : m[3]; return `${yy}-${m[2]}-${m[1]}`; }
+  }
+  return todayStr();
+}
+function normalizeTime(v){
+  if(v instanceof Date) return v.toTimeString().slice(0,5);
+  if(typeof v === 'number'){ const m=Math.round(v*24*60); return String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0'); }
+  if(typeof v === 'string'){ const m=v.trim().match(/^(\d{1,2}):(\d{2})/); if(m) return m[1].padStart(2,'0')+':'+m[2]; }
+  return '';
+}
+
+async function waitForXLSX(timeoutMs){
+  const start = Date.now();
+  while(typeof XLSX === 'undefined'){
+    if(Date.now()-start > timeoutMs) return false;
+    await new Promise(r=>setTimeout(r,150));
+  }
+  return true;
+}
+
+async function handleUploadFile(evt){
+  const file = evt.target.files[0];
+  evt.target.value = '';
+  if(!file) return;
+  const wrap = document.getElementById('uploadWrap');
+  const btn = document.getElementById('uploadBtn');
+  wrap.classList.add('busy');
+  const prevText = btn.textContent;
+  btn.textContent = ' Reading file…';
+  let newRecs = [];
+  try{
+    const ok = await waitForXLSX(8000);
+    if(!ok){ showAlert('Still loading — please wait a moment and try again.'); return; }
+    if(!file.name.match(/\.xlsx?$/i)){ showAlert('Please select an .xlsx or .xls file.'); return; }
+    const buf = await file.arrayBuffer();
+    const wb = XLSX.read(buf, {type:'array', cellDates:true});
+    if(!wb.SheetNames.length){ showAlert('This file has no sheets.'); return; }
+    const ws = wb.Sheets[wb.SheetNames[0]];
+    const rows = XLSX.utils.sheet_to_json(ws, {defval:''});
+    rows.forEach(r=>{
+      const client = (r['Client Name']||'').toString().trim();
+      const truck = (r['Truck No.']||'').toString().trim();
+      if(!client && !truck) return;
+      const timeIn = normalizeTime(r['Time In']);
+      const timeOut = normalizeTime(r['Time Out']);
+      const qty = parseFloat(r['Quantity'])||0;
+      const rate = parseFloat(r['Rate'])||0;
+      newRecs.push({
+        date: normalizeDate(r['Date']),
+        client, site: (r['Site']||'').toString().trim(),
+        grade: (r['Grade']||'').toString().trim(),
+        qty, rate,
+        amount: parseFloat(r['Amount'])||(qty*rate),
+        docket: (r['Docket No.']||'').toString().trim(),
+        slip: (r['Despatch Slip No.']||'').toString().trim(),
+        truck, driver: (r['Driver Name']||'').toString().trim(),
+        timeIn, timeOut, elapsed: elapsed(timeIn, timeOut)
+      });
+    });
+    if(!newRecs.length){ showAlert('No valid rows found in this file. Make sure it has Client Name / Truck No. columns filled in.'); return; }
+    if(!(await showConfirm(`Import ${newRecs.length} entr${newRecs.length===1?'y':'ies'} from this file?`, 'Import'))) return;
+    if(usingDb){
+      for(const rec of newRecs){
+        await dbCol.add(rec);
+      }
+    } else {
+      newRecs.forEach(rec=>records.push({...rec, _id:genId()}));
+      saveLocal(); render();
+    }
+    showAlert(`Imported ${newRecs.length} entries.`);
+  }catch(e){
+    showAlert('Could not import this file: '+(e.message||e.code||e));
+  }finally{
+    wrap.classList.remove('busy');
+    btn.textContent = prevText;
+  }
+}
+
+async function shareReport(){
+  const list = currentDayRecords();
+  if(!list.length){ showAlert('No entries match this filter.'); return; }
+  const from = document.getElementById('flt_from').value || 'all';
+  const to = document.getElementById('flt_to').value || 'all';
+  const date = from===to ? from : `${from}_to_${to}`;
+  const ws = XLSX.utils.aoa_to_sheet(buildSheetData());
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Despatch Report');
+  const wbout = XLSX.write(wb, {bookType:'xlsx', type:'array'});
+  const blob = new Blob([wbout], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+  const filename = `KMP_RMC_Despatch_${date}.xlsx`;
+  const file = new File([blob], filename, {type:blob.type});
+  try{
+    if(navigator.canShare && navigator.canShare({files:[file]})){
+      await navigator.share({files:[file], title:'KMP RMC Despatch Report', text:`Despatch report for ${date}`});
+      return;
+    }
+  }catch(e){ /* user cancelled or share unsupported here — fall back to download */ }
+  exportExcel();
+}
+
+</script>
+</body>
+</html>
