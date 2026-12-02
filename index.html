@@ -147,6 +147,8 @@ th.stick{background:var(--accent2);z-index:3;}
     </div>
     <div class="btnrow">
       <button class="btn-secondary" onclick="exportExcel()">⬇ Export Excel</button>
+      <button class="btn-outline" onclick="downloadBackup()">⬇ Backup JSON</button>
+      <span id="backupMsg" class="empty"></span>
       <span class="upload-wrap" id="uploadWrap">
         <span class="upload-btn" id="uploadBtn">⬆ Upload Excel</span>
         <input type="file" id="xlsxInput" accept=".xlsx,.xls" onchange="handleUploadFile(event)">
@@ -298,6 +300,18 @@ function loadLocal(){
   render();
 }
 function saveLocal(){ try{ localStorage.setItem(STORE_KEY, JSON.stringify(records)); }catch(e){} }
+function downloadBackup(){
+  const data={format:'kmp-sales-backup',version:1,records:records};
+  const a=document.createElement('a');
+  const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
+  a.href=url;
+  a.download='KMP_Despatch_backup_'+todayStr()+'.json';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+  document.getElementById('backupMsg').textContent='JSON backup downloaded.';
+}
 
 async function initData(){
   if(typeof claude === 'undefined'){ loadLocal(); return; }
